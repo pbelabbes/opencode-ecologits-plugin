@@ -11,7 +11,7 @@ An [OpenCode](https://opencode.ai) plugin that tracks the **environmental impact
 
 ## Features
 
-- 🌱 **Toast notification** after every LLM response: energy (kWh) and CO₂ (kgCO₂eq) for the message, the current session, and all-time totals
+- 🌱 **Toast notification** after every LLM response: energy (Wh) and CO₂ (gCO₂eq) for the message, the current session, and all-time totals
 - 📊 **`/eco-impact` command**: full Markdown report with metrics table, CO₂ equivalences, and per-session history
 - 💾 **Persistent history**: all data accumulated in `~/.config/opencode/ecologits-history.json`
 - 🔌 **No API calls at runtime**: impacts are computed locally from a static reference table (medians from the EcoLogits API, pre-fetched for 1 000 output tokens in the WOR electricity zone)
@@ -75,7 +75,7 @@ Then **restart OpenCode**. The plugin loads automatically from the global plugin
 After every LLM response you will see a toast like:
 
 ```
-🌱 msg: 1.33e-03 kWh · 6.35e-04 kgCO₂  |  session: 5.11e-03 kWh · 2.44e-03 kgCO₂  |  total (19 req): 6.76e-03 kWh
+🌱 msg: 1.33 Wh · 0.64 gCO₂  |  session: 5.11 Wh · 2.44 gCO₂  |  total (19 req): 6.76 Wh
 ```
 
 If the session has more than one response, a summary toast also appears when the session goes idle.
@@ -87,13 +87,13 @@ Type `/eco-impact` in the OpenCode prompt to display the full report:
 ```
 ## 🌱 Global environmental impact — OpenCode
 
-| Metric               | Estimate (min–max)        | Unit     |
+| Metric               | Estimate (min–max)  | Unit     |
 |---|---|---|
-| ⚡ Energy            | 5.106e-03–8.415e-03       | kWh      |
-| 🌡️ GWP (CO₂eq)      | 2.691e-03–4.257e-03       | kgCO₂eq  |
-| 🪨 ADPe              | 1.55e-08–1.56e-08         | kgSbeq   |
-| 🔋 Primary energy    | 1.670e-02–2.527e-02       | MJ       |
-| 💧 Water (WCF)       | 2.251e-02–4.582e-02       | L        |
+| ⚡ Energy            | 5.106–8.415         | Wh       |
+| 🌡️ GWP (CO₂eq)      | 2.691–4.257         | gCO₂eq   |
+| 🪨 ADPe              | 1.55e+01–1.56e+01   | ngSbeq   |
+| 🔋 Primary energy    | 16.704–25.267       | kJ       |
+| 💧 Water (WCF)       | 22.508–45.818       | mL       |
 
 **Tokens** — input: 92.2K · output: 3.4K
 **Requests** — 19 total

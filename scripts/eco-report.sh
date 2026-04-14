@@ -28,11 +28,6 @@ if [[ "$REQUEST_COUNT" == "0" || "$REQUEST_COUNT" == "null" ]]; then
 fi
 
 # ─── Read global totals ───────────────────────────────────────────────────────
-read_mid() {
-  # Args: $1 = jq path to object with .min and .max
-  jq -r "($1.min + $1.max) / 2" "$HISTORY_FILE"
-}
-
 read_min() { jq -r "$1.min" "$HISTORY_FILE"; }
 read_max() { jq -r "$1.max" "$HISTORY_FILE"; }
 
@@ -53,17 +48,34 @@ SESSION_COUNT=$(jq -r '.sessions | length' "$HISTORY_FILE")
 
 # ─── Formatting helpers ───────────────────────────────────────────────────────
 
-# Scientific notation with N significant digits after decimal, using printf
-sci() {
+# Fixed decimal notation with N decimals
+fmt_fixed() {
   # Args: $1 = number, $2 = decimals (default 3)
   local n="$1" d="${2:-3}"
-  # Use printf %e which always produces canonical form like 1.234e-03
+  awk -v n="$n" -v d="$d" 'BEGIN { printf "%." d "f\n", n }'
+}
+
+# Scientific notation (for ADPe which stays very small even in ng)
+sci() {
+  local n="$1" d="${2:-2}"
   awk -v n="$n" -v d="$d" 'BEGIN { printf "%." d "e\n", n }'
 }
 
-# Format min–max range in scientific notation
-fmt_range() {
+# Format a min–max range; if min == max (at displayed precision) show single value
+fmt_range_fixed() {
   local mn="$1" mx="$2" d="${3:-3}"
+  local mins maxs
+  mins=$(fmt_fixed "$mn" "$d")
+  maxs=$(fmt_fixed "$mx" "$d")
+  if [[ "$mins" == "$maxs" ]]; then
+    echo "$mins"
+  else
+    echo "${mins}–${maxs}"
+  fi
+}
+
+fmt_range_sci() {
+  local mn="$1" mx="$2" d="${3:-2}"
   local mins maxs
   mins=$(sci "$mn" "$d")
   maxs=$(sci "$mx" "$d")
@@ -86,25 +98,47 @@ fmt_tokens() {
 
 # Midpoint of min/max
 mid() {
-  awk -v a="$1" -v b="$2" 'BEGIN { printf "%.10e\n", (a+b)/2 }'
+  awk -v a="$1" -v b="$2" 'BEGIN { printf "%.15g\n", (a+b)/2 }'
 }
 
-# ─── Equivalences (based on GWP median) ─────────────────────────────────────
-GWP_MID=$(mid "$G_MIN" "$G_MAX")
+# ─── Unit conversions ────────────────────────────────────────────────────────
+# kWh  → Wh   (× 1 000)
+# kgCO₂eq → gCO₂eq  (× 1 000)
+# kgSbeq  → ngSbeq  (× 1 000 000 000)
+# MJ   → kJ   (× 1 000)
+# L    → mL   (× 1 000)
 
-EMAILS=$(awk -v g="$GWP_MID" 'BEGIN { v = int(g / 0.003 + 0.5); print (v < 0 ? 0 : v) }')
-CAR_METERS=$(awk -v g="$GWP_MID" 'BEGIN { v = int((g / 0.21) * 1000 + 0.5); print (v < 0 ? 0 : v) }')
+scale() {
+  awk -v n="$1" -v f="$2" 'BEGIN { printf "%.15g\n", n * f }'
+}
+
+E_MIN_WH=$(scale "$E_MIN" 1000)
+E_MAX_WH=$(scale "$E_MAX" 1000)
+G_MIN_G=$(scale "$G_MIN" 1000)
+G_MAX_G=$(scale "$G_MAX" 1000)
+A_MIN_NG=$(scale "$A_MIN" 1000000000)
+A_MAX_NG=$(scale "$A_MAX" 1000000000)
+P_MIN_KJ=$(scale "$P_MIN" 1000)
+P_MAX_KJ=$(scale "$P_MAX" 1000)
+W_MIN_ML=$(scale "$W_MIN" 1000)
+W_MAX_ML=$(scale "$W_MAX" 1000)
+
+# ─── Equivalences (based on GWP median, kept in kg for the calculation) ──────
+GWP_MID_KG=$(mid "$G_MIN" "$G_MAX")
+
+EMAILS=$(awk -v g="$GWP_MID_KG" 'BEGIN { v = int(g / 0.003 + 0.5); print (v < 0 ? 0 : v) }')
+CAR_METERS=$(awk -v g="$GWP_MID_KG" 'BEGIN { v = int((g / 0.21) * 1000 + 0.5); print (v < 0 ? 0 : v) }')
 
 # ─── Build report ────────────────────────────────────────────────────────────
 echo "## 🌱 Impact environnemental global — OpenCode"
 echo ""
 echo "| Métrique | Estimations (min–max) | Unité |"
 echo "|---|---|---|"
-echo "| ⚡ Énergie | $(fmt_range "$E_MIN" "$E_MAX" 3) | kWh |"
-echo "| 🌡️ GWP (CO₂eq) | $(fmt_range "$G_MIN" "$G_MAX" 3) | kgCO₂eq |"
-echo "| 🪨 ADPe | $(fmt_range "$A_MIN" "$A_MAX" 2) | kgSbeq |"
-echo "| 🔋 Énergie primaire | $(fmt_range "$P_MIN" "$P_MAX" 3) | MJ |"
-echo "| 💧 Eau (WCF) | $(fmt_range "$W_MIN" "$W_MAX" 3) | L |"
+echo "| ⚡ Énergie | $(fmt_range_fixed "$E_MIN_WH" "$E_MAX_WH" 3) | Wh |"
+echo "| 🌡️ GWP (CO₂eq) | $(fmt_range_fixed "$G_MIN_G" "$G_MAX_G" 3) | gCO₂eq |"
+echo "| 🪨 ADPe | $(fmt_range_sci "$A_MIN_NG" "$A_MAX_NG" 2) | ngSbeq |"
+echo "| 🔋 Énergie primaire | $(fmt_range_fixed "$P_MIN_KJ" "$P_MAX_KJ" 3) | kJ |"
+echo "| 💧 Eau (WCF) | $(fmt_range_fixed "$W_MIN_ML" "$W_MAX_ML" 3) | mL |"
 echo ""
 echo "**Tokens** — entrée : $(fmt_tokens "$INPUT_TOKENS") · sortie : $(fmt_tokens "$OUTPUT_TOKENS")"
 echo "**Requêtes** — ${REQUEST_COUNT} au total"
@@ -135,7 +169,7 @@ echo "---"
 echo ""
 echo "## 📋 Historique des ${SESSION_COUNT} dernière(s) session(s)"
 echo ""
-echo "| Date | Modèle | Tokens ↑/↓ | Énergie méd. (kWh) | GWP méd. (kgCO₂eq) |"
+echo "| Date | Modèle | Tokens ↑/↓ | Énergie méd. (Wh) | GWP méd. (gCO₂eq) |"
 echo "|---|---|---|---|---|"
 
 # Last 20 sessions, most recent first
@@ -149,15 +183,14 @@ jq -r '
       lastModel: (.messages[-1].modelID // "—"),
       inputTokens: .totals.inputTokens,
       outputTokens: .totals.outputTokens,
-      energyMid: ((.totals.energy_kwh.min + .totals.energy_kwh.max) / 2),
-      gwpMid: ((.totals.gwp_kg_co2eq.min + .totals.gwp_kg_co2eq.max) / 2)
+      energyMid: ((.totals.energy_kwh.min + .totals.energy_kwh.max) / 2 * 1000),
+      gwpMid: ((.totals.gwp_kg_co2eq.min + .totals.gwp_kg_co2eq.max) / 2 * 1000)
     }
   | [.startDate, .lastModel, .inputTokens, .outputTokens, .energyMid, .gwpMid]
   | @tsv
 ' "$HISTORY_FILE" | while IFS=$'\t' read -r startDate lastModel inputTok outputTok energyMid gwpMid; do
   # Format date: DD/MM/YY HH:MM (using awk for portability on macOS)
   DATE=$(awk -v d="$startDate" 'BEGIN {
-    # Parse ISO 8601: 2026-04-14T10:55:05.101Z
     split(d, a, /[-T:.]/)
     printf "%02d/%02d/%02d %02d:%02d\n", a[3], a[2], substr(a[1],3), a[4], a[5]
   }')
@@ -167,8 +200,8 @@ jq -r '
 
   IN_FMT=$(fmt_tokens "$inputTok")
   OUT_FMT=$(fmt_tokens "$outputTok")
-  ENERGY_SCI=$(sci "$energyMid" 2)
-  GWP_SCI=$(sci "$gwpMid" 2)
+  ENERGY_FMT=$(fmt_fixed "$energyMid" 3)
+  GWP_FMT=$(fmt_fixed "$gwpMid" 3)
 
-  echo "| ${DATE} | ${SHORT_MODEL} | ${IN_FMT} / ${OUT_FMT} | ${ENERGY_SCI} | ${GWP_SCI} |"
+  echo "| ${DATE} | ${SHORT_MODEL} | ${IN_FMT} / ${OUT_FMT} | ${ENERGY_FMT} | ${GWP_FMT} |"
 done

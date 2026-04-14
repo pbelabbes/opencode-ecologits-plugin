@@ -11,7 +11,7 @@ Un plugin [OpenCode](https://opencode.ai) qui mesure l'**impact environnemental*
 
 ## Fonctionnalités
 
-- 🌱 **Notification toast** après chaque réponse LLM : énergie (kWh) et CO₂ (kgCO₂eq) pour le message, la session en cours, et le total cumulé depuis le début
+- 🌱 **Notification toast** après chaque réponse LLM : énergie (Wh) et CO₂ (gCO₂eq) pour le message, la session en cours, et le total cumulé depuis le début
 - 📊 **Commande `/eco-impact`** : rapport Markdown complet avec tableau des métriques, équivalences CO₂ et historique par session
 - 💾 **Historique persistant** : toutes les données accumulées dans `~/.config/opencode/ecologits-history.json`
 - 🔌 **Aucun appel API au runtime** : les impacts sont calculés localement depuis une table de référence statique (médianes issues de l'API EcoLogits, pré-calculées pour 1 000 tokens output dans la zone électrique WOR)
@@ -75,7 +75,7 @@ Puis **redémarrez OpenCode**. Le plugin se charge automatiquement depuis le ré
 Après chaque réponse LLM, un toast apparaît :
 
 ```
-🌱 msg: 1.33e-03 kWh · 6.35e-04 kgCO₂  |  session: 5.11e-03 kWh · 2.44e-03 kgCO₂  |  total (19 req): 6.76e-03 kWh
+🌱 msg: 1.33 Wh · 0.64 gCO₂  |  session: 5.11 Wh · 2.44 gCO₂  |  total (19 req): 6.76 Wh
 ```
 
 Si la session comporte plus d'une réponse, un toast récapitulatif apparaît également quand la session passe en état idle.
@@ -87,13 +87,13 @@ Tapez `/eco-impact` dans le prompt OpenCode pour afficher le rapport complet :
 ```
 ## 🌱 Impact environnemental global — OpenCode
 
-| Métrique             | Estimations (min–max)     | Unité    |
+| Métrique             | Estimations (min–max) | Unité    |
 |---|---|---|
-| ⚡ Énergie           | 5.106e-03–8.415e-03       | kWh      |
-| 🌡️ GWP (CO₂eq)      | 2.691e-03–4.257e-03       | kgCO₂eq  |
-| 🪨 ADPe              | 1.55e-08–1.56e-08         | kgSbeq   |
-| 🔋 Énergie primaire  | 1.670e-02–2.527e-02       | MJ       |
-| 💧 Eau (WCF)         | 2.251e-02–4.582e-02       | L        |
+| ⚡ Énergie           | 5.106–8.415           | Wh       |
+| 🌡️ GWP (CO₂eq)      | 2.691–4.257           | gCO₂eq   |
+| 🪨 ADPe              | 1.55e+01–1.56e+01     | ngSbeq   |
+| 🔋 Énergie primaire  | 16.704–25.267         | kJ       |
+| 💧 Eau (WCF)         | 22.508–45.818         | mL       |
 
 **Tokens** — entrée : 92.2K · sortie : 3.4K
 **Requêtes** — 19 au total
@@ -118,7 +118,7 @@ Affiche les instructions pour lancer `update-eco-models.sh`, qui interroge l'API
 Pour chaque message assistant complété, le plugin :
 
 1. Convertit l'identifiant du modèle en clé EcoLogits via `resolveEcoKey()`
-2. Récupère la valeur de référence (médiane en kWh / kgCO₂eq / … pour 1 000 tokens output) depuis la table statique
+2. Récupère la valeur de référence (médiane en Wh / gCO₂eq / … pour 1 000 tokens output) depuis la table statique
 3. Scale linéairement : `impact = table[modèle] × (outputTokens / 1 000)`
 4. Applique ±20% d'incertitude pour produire un intervalle `{ min, max }`
 

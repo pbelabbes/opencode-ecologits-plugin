@@ -491,9 +491,9 @@ export const EcoLogitsPlugin: Plugin = async ({ client }) => {
         const sessGwpMid = midpoint(sessionGwp);
 
         const toastMsg = [
-          `🌱 msg: ${msgEnergyMid.toExponential(2)} kWh · ${msgGwpMid.toExponential(2)} kgCO₂`,
-          `session: ${sessEnergyMid.toExponential(2)} kWh · ${sessGwpMid.toExponential(2)} kgCO₂`,
-          `total (${globalCount} req): ${midpoint(globalEnergy).toExponential(2)} kWh`,
+          `🌱 msg: ${(msgEnergyMid * 1000).toFixed(2)} Wh · ${(msgGwpMid * 1000).toFixed(2)} gCO₂`,
+          `session: ${(sessEnergyMid * 1000).toFixed(2)} Wh · ${(sessGwpMid * 1000).toFixed(2)} gCO₂`,
+          `total (${globalCount} req): ${(midpoint(globalEnergy) * 1000).toFixed(2)} Wh`,
         ].join("  |  ");
 
         await client.tui.showToast({
@@ -518,7 +518,7 @@ export const EcoLogitsPlugin: Plugin = async ({ client }) => {
 
         await client.tui.showToast({
           body: {
-            message: `🌱 Session (${msgs} réponses) — ${energyMid.toExponential(2)} kWh · ${gwpMid.toExponential(2)} kgCO₂eq  |  /eco-impact pour le rapport complet`,
+            message: `🌱 Session (${msgs} réponses) — ${(energyMid * 1000).toFixed(2)} Wh · ${(gwpMid * 1000).toFixed(2)} gCO₂eq  |  /eco-impact pour le rapport complet`,
             variant: "info",
           },
         });
