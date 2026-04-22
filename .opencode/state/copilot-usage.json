@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "periodKey": "2026-04",
+  "estimateUsed": 1,
+  "notifiedThresholds": [],
+  "lastWarnAtByThreshold": {},
+  "history": [
+    {
+      "periodKey": "2026-04",
+      "used": 159,
+      "limit": 300,
+      "source": "github",
+      "fetchedAt": 1776179804896
+    }
+  ],
+  "latest": {
+    "source": "github",
+    "used": 159,
+    "limit": 300,
+    "fetchedAt": 1776179804896,
+    "periodKey": "2026-04"
+  }
+}

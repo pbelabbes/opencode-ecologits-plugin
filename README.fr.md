@@ -42,29 +42,14 @@ Les noms de modèles GitHub Copilot sont automatiquement convertis vers leurs é
 
 ## Installation
 
-Copiez les quatre fichiers dans votre répertoire de configuration global d'OpenCode :
-
 ```bash
-# 1. Créer les répertoires
-mkdir -p ~/.config/opencode/plugins \
-         ~/.config/opencode/commands \
-         ~/.config/opencode/scripts
-
-# 2. Copier le plugin
-cp plugins/ecologits.ts     ~/.config/opencode/plugins/
-
-# 3. Copier les commandes
-cp commands/eco-impact.md   ~/.config/opencode/commands/
-cp commands/eco-update.md   ~/.config/opencode/commands/
-
-# 4. Copier les scripts et les rendre exécutables
-cp scripts/eco-report.sh        ~/.config/opencode/scripts/
-cp scripts/update-eco-models.sh ~/.config/opencode/scripts/
-chmod +x ~/.config/opencode/scripts/eco-report.sh
-chmod +x ~/.config/opencode/scripts/update-eco-models.sh
+git clone https://github.com/pbelabbes/opencode-ecologits-plugin.git
+cd opencode-ecologits-plugin
+./install.sh
+source ~/.zshrc   # ou ~/.bashrc
 ```
 
-Puis **redémarrez OpenCode**. Le plugin se charge automatiquement depuis le répertoire global de plugins.
+Le script copie tous les fichiers dans `~/.config/opencode/`, définit les permissions d'exécution et ajoute les alias shell automatiquement. Puis **redémarrez OpenCode**.
 
 ---
 
@@ -108,6 +93,15 @@ Suivi d'un tableau des 20 dernières sessions.
 ### `/eco-update`
 
 Affiche les instructions pour lancer `update-eco-models.sh`, qui interroge l'API EcoLogits pour chaque modèle et met à jour la table statique directement dans `ecologits.ts`. Redémarrez OpenCode après exécution.
+
+### Utilisation en terminal
+
+Le script `install.sh` ajoute deux alias shell pour utiliser l'outil directement dans n'importe quel terminal :
+
+```bash
+eco-impact    # Affiche le rapport d'impact complet en Markdown (rendu avec glow si disponible)
+eco-update    # Met à jour la table de modèles depuis l'API EcoLogits
+```
 
 ---
 
